@@ -1,11 +1,26 @@
 import { getProductById, getProducts } from "@/utils/api";
-//import { Review } from "@/types/product";
 import AddToCartButton from "@/components/AddToCartButton";
 import ProductImage from "@/components/ProductImage";
 import ProductCard from "@/components/ProductCard";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import TagBadge from "@/components/tagBadge";
 
+/**
+ * Product detail page for the dynamic route `/products/[id]`.
+ *
+ * Server component that fetches a single product and displays its image, tags,
+ * description, price (with a discount badge when it is on sale) and reviews.
+ * It also shows up to four related products that share at least one tag with
+ * the current product.
+ *
+ * @param props - The page props provided by Next.js.
+ * @param props.params - Promise that resolves to the route parameters, where
+ * `id` is the ID of the product to display.
+ * @returns The rendered product detail page, or the not-found page if the
+ * product does not exist.
+ * @throws {Error} If the product or the product list cannot be fetched.
+ */
 export default async function ProductDetail({
   params,
 }: {
@@ -13,6 +28,11 @@ export default async function ProductDetail({
 }) {
   const { id } = await params;
   const product = await getProductById(id);
+
+  if (!product) {
+    notFound();
+  }
+
   const reviews = product.reviews;
   const tags = product.tags;
   const hasDiscount = product.discountedPrice !== product.price;
@@ -21,7 +41,7 @@ export default async function ProductDetail({
   );
 
   const allProducts = await getProducts();
-  /** Shows any products related to the current product by using the shared tags */
+  // Find up to four other products that share at least one tag with this one
   const relatedProducts = allProducts
     .filter(
       (candidate) =>
@@ -111,8 +131,7 @@ export default async function ProductDetail({
           </section>
         )}
       </div>
-      {/** Shows any products related to the current product by using the shared
-      tags */}
+      {/* Related products */}
       {relatedProducts.length > 0 && (
         <div className="mt-8">
           <hr className="mb-4 border-blue-800 dark:border-blue-200" />
